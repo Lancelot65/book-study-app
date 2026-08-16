@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book study</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        <span class="sidebar-title">Library</span>
+      </div>
+      <input type="search" id="book-search" placeholder="Search for a book…">
+      <div class="sidebar-section-label">Books</div>
+      <nav id="book-list"></nav>
+      <div class="sidebar-footer">
+        <button id="sidebar-upload-btn" class="sidebar-action" title="Import a book">
+          <span class="sidebar-action-icon">＋</span> Import a book
+        </button>
+        <input type="file" id="book-upload" accept=".epub" hidden>
+        <button id="theme-toggle" class="sidebar-action" title="Toggle theme">
+          <!-- icon and label are set by applyTheme() on load -->
+          <span class="sidebar-action-icon" id="theme-toggle-icon"></span>
+          <span id="theme-toggle-label"></span>
+        </button>
+        <button id="sidebar-settings-btn" class="sidebar-action" title="AI settings">
+          <span class="sidebar-action-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span> AI Settings
+        </button>
+      </div>
+    </aside>
+
+    <div id="main">
+      <header>
+        <div class="header-left">
+          <button id="sidebar-toggle" title="Toggle sidebar (s)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+          <div class="header-title">
+            <h1 id="book-title">Book study</h1>
+            <span id="chapter-label"></span>
+          </div>
+        </div>
+        <div class="header-right">
+          <button id="reading-btn" class="icon-btn" title="Reading settings (a)"><span class="aa">Aa</span></button>
+          <button id="focus-btn" class="icon-btn" title="Focus mode (f)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+          <button id="shortcuts-btn" class="icon-btn" title="Keyboard shortcuts (?)">?</button>
+        </div>
+
+        <div id="reading-popover" class="hidden">
+          <div class="pop-title">Reading</div>
+          <label class="pop-row">
+            <span>Text size</span>
+            <input type="range" id="rs-fontsize" min="80" max="220" step="10">
+            <output id="rs-fontsize-val"></output>
+          </label>
+          <label class="pop-row">
+            <span>Line height</span>
+            <input type="range" id="rs-lineheight" min="12" max="24" step="1">
+            <output id="rs-lineheight-val"></output>
+          </label>
+          <label class="pop-row">
+            <span>Column</span>
+            <input type="range" id="rs-column" min="480" max="1600" step="40">
+            <output id="rs-column-val"></output>
+          </label>
+          <div class="pop-row pop-row-chips">
+            <span>Typeface</span>
+            <div class="chips" id="rs-font">
+              <button data-font="default">Book</button>
+              <button data-font="serif">Serif</button>
+              <button data-font="sans">Sans</button>
+            </div>
+          </div>
+          <div class="pop-actions">
+            <span id="rs-status"></span>
+            <button id="rs-reset">Reset</button>
+          </div>
+        </div>
+
+        <div id="shortcuts-popover" class="hidden">
+          <div class="pop-title">Keyboard shortcuts</div>
+          <ul class="shortcut-list">
+            <li><kbd>←</kbd> <kbd>→</kbd><span>Previous / next page</span></li>
+            <li><kbd>g</kbd><span>Go to page</span></li>
+            <li><kbd>n</kbd><span>Jump to notes</span></li>
+            <li><kbd>c</kbd><span>Open AI chat</span></li>
+            <li><kbd>a</kbd><span>Reading settings</span></li>
+            <li><kbd>f</kbd><span>Focus mode</span></li>
+            <li><kbd>s</kbd><span>Toggle sidebar</span></li>
+            <li><kbd>Esc</kbd><span>Close / leave focus mode</span></li>
+          </ul>
+        </div>
+      </header>
+
+      <main>
+        <section id="left-panel">
+          <div id="book-toolbar" class="hidden">
+            <button id="prev-page" class="nav-btn" title="Previous page (←)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+            <div id="progress-wrap" title="Reading progress — click to jump, ticks mark annotated pages">
+              <div id="progress-track">
+                <div id="progress-fill"></div>
+                <div id="progress-ticks"></div>
+              </div>
+            </div>
+            <button id="page-indicator" title="Go to page (g)">—</button>
+            <button id="next-page" class="nav-btn" title="Next page (→)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+          </div>
+          <div id="book-viewer">
+            <div id="empty-state">
+              <p>Import an EPUB book to get started.</p>
+            </div>
+            <div id="epub-container" class="hidden"></div>
+          </div>
+
+          <!-- buttons are generated from NOTE_SECTIONS / SECTION_META in app.js -->
+          <div id="selection-popup" class="pill-bar hidden"></div>
+
+          <div id="highlight-popup" class="pill-bar hidden">
+            <span class="hl-text"></span>
+            <button data-act="goto">Go to note</button>
+            <button data-act="remove">Remove</button>
+          </div>
+
+          <div id="goto-popup" class="hidden">
+            <input type="number" id="goto-input" min="1" placeholder="Page">
+            <button id="goto-go">Go</button>
+          </div>
+
+        </section>
+
+        <div id="splitter" title="Drag to resize — double-click to reset"></div>
+
+        <section id="right-panel">
+          <div class="panel-tabs">
+            <button class="panel-tab active" data-tab="notes">Notes</button>
+            <button class="panel-tab" data-tab="chat">AI Chat</button>
+            <span id="save-status"></span>
+          </div>
+
+          <div id="notes-empty">
+            <p>Open a book to take notes.</p>
+          </div>
+
+          <div id="notes-panel" class="tab-view hidden">
+            <div class="notes-header">
+              <h2 id="notes-page-title">Page</h2>
+              <div id="section-nav"></div>
+            </div>
+            <div id="note-sections"></div>
+          </div>
+
+          <div id="chat-view" class="tab-view hidden">
+            <div class="chat-context"><span id="chat-page-label"></span></div>
+            <div id="chat-messages"></div>
+            <div class="chat-input-row">
+              <textarea id="chat-input" placeholder="Ask a question about this page… (Enter to send, Shift+Enter for a new line)"></textarea>
+              <button id="chat-send-btn">Send</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+
+  <div id="settings-modal" class="hidden">
+    <div class="modal-content">
+      <h2>AI Configuration (OpenAI compatible)</h2>
+      <label>Base URL
+        <input type="text" id="cfg-baseUrl" placeholder="https://api.openai.com/v1">
+      </label>
+      <label>API Key
+        <input type="password" id="cfg-apiKey" placeholder="sk-...">
+      </label>
+      <label>Model
+        <input type="text" id="cfg-model" placeholder="gpt-4o-mini">
+      </label>
+      <div class="modal-actions">
+        <button id="cfg-save">Save</button>
+        <button id="cfg-cancel">Cancel</button>
+      </div>
+      <div id="cfg-status"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

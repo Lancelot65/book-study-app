@@ -1,0 +1,13 @@
+node_modules/
+data/
+.playwright/
+.playwright-cli/
+.env
+
+# API keys / secrets
+*.key
+*.pem
+config.json
+secrets.*
+.env.*
+!*.example
